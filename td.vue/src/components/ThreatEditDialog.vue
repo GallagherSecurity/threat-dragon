@@ -352,6 +352,7 @@ import TdFormSelect from '@/components/FormSelect.vue';
 import TdMitigationCard from '@/components/MitigationCard.vue';
 import TdMitigationEditDialog from '@/components/MitigationEditDialog.vue';
 import TdMitigationCatalogueSelector from '@/components/MitigationCatalogueSelector.vue';
+import { computeMandatory } from '@/service/mitigations/compliance.js';
 import { defaultMitigationStatus } from '@/service/mitigations/status.js';
 import TdThreatStatusSelector from '@/components/ThreatStatusSelector.vue';
 import { getGame, getAllGames } from '../service/threats/models/eop';
@@ -372,6 +373,7 @@ export default {
             cellRef: (state) => state.cell.ref,
             threatTop: (state) => state.threatmodel.data.detail.threatTop,
             mitigationTop: (state) => state.threatmodel.data.detail.mitigationTop,
+            requiredStandards: (state) => state.threatmodel.data.summary.requiredStandards || [],
         }),
         threatTypes() {
             if (!this.cellRef || !this.threat || !this.threat.modelType) {
@@ -626,7 +628,7 @@ export default {
                 description: catalogueMitigation.description,
                 status: catalogueMitigation.status,
                 clauses: catalogueMitigation.clauses,
-                mandatory: false
+                mandatory: computeMandatory(catalogueMitigation, this.requiredStandards)
             };
             this.threat.mitigations = this.threat.mitigations || [];
             this.threat.mitigations.push(mitigation);

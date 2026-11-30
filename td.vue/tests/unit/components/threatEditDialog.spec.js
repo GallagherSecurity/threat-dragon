@@ -193,6 +193,39 @@ describe('components/ThreatEditDialog.vue', () => {
         });
     });
 
+    describe('onMitigationFromCatalogue', () => {
+        const catalogueMitigation = {
+            title: 'Enforce HTTPS everywhere',
+            description: 'Some description',
+            status: 'Recommended',
+            clauses: [{ standard: 'ISO 27001', clause: 'A.8.24' }]
+        };
+
+        // the edit dialog is stubbed and never applied, as when the user cancels it
+        const addFromCatalogue = (requiredStandards) => {
+            wrapper = getWrapper();
+            mockStore.state.threatmodel = { data: { summary: { requiredStandards }, detail: { mitigationTop: 0 } } };
+            mockStore.dispatch = jest.fn();
+            wrapper.vm.$refs.editModal.show = jest.fn();
+            wrapper.vm.mitigationSelected = jest.fn();
+            wrapper.vm.editThreat(threatId);
+            wrapper.vm.onMitigationFromCatalogue(catalogueMitigation);
+            return wrapper.vm.threat.mitigations[0];
+        };
+
+        it('is mandatory when a clause matches a required standard', () => {
+            expect(addFromCatalogue(['ISO 27001']).mandatory).toBe(true);
+        });
+
+        it('is not mandatory when no clause matches a required standard', () => {
+            expect(addFromCatalogue(['PCI DSS']).mandatory).toBe(false);
+        });
+
+        it('is not mandatory when the model has no required standards', () => {
+            expect(addFromCatalogue(undefined).mandatory).toBe(false);
+        });
+    });
+
     describe('cornucopia link', () => {
         it('renders link for EOP with suit and number', async () => {
             const store=new Vuex.Store({state:{cell:{ref:{getData:jest.fn(), data:{threatFrequency:{availability:0, confidentiality:0, integrity:0}, threats:[{...getThreatData(), modelType:'EOP'}]}}}}, actions:{CELL_DATA_UPDATED:() => {}}});
