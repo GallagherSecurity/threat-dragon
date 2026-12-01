@@ -471,7 +471,8 @@ export default {
             const crnthreat = this.cellRef.data.threats.find(
                 (x) => x.id === threatId
             );
-            this.threat = { ...crnthreat };
+
+            this.threat = { ...crnthreat, mitigations: [...(crnthreat?.mitigations || [])] };
 
             this.$nextTick(() => {
                 this.isLoadingThreat = false;

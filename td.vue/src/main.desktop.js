@@ -103,7 +103,7 @@ window.electronAPI.onOpenModel((_event, fileName, jsonModel) => {
     }
 
     // schema errors are not fatal, and some formats are not supported yet
-    if(!schema.isV2(jsonModel)){
+    if(!schema.isV3(jsonModel)){
         if (schema.isV1(jsonModel)) {
             console.warn('Convert TD V1.x to TD V2.x format');
             appProxy.$toast.warning(t('threatmodel.warnings.v1Translate'), { timeout: false });
@@ -122,7 +122,7 @@ window.electronAPI.onOpenModel((_event, fileName, jsonModel) => {
             fileName = '';
             window.electronAPI.modelOpened(fileName);
         } else {
-            console.warn('Model does not strictly match possible schemas: ' + JSON.stringify(schema.checkV2(jsonModel, null, 2)));
+            console.warn('Model does not strictly match possible schemas: ' + JSON.stringify(schema.checkV3(jsonModel, null, 2)));
             appProxy.$toast.warning(t('threatmodel.warnings.jsonSchema'));
         }
     }

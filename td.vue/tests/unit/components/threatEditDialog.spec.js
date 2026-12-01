@@ -226,6 +226,89 @@ describe('components/ThreatEditDialog.vue', () => {
         });
     });
 
+    describe('mitigation changes', () => {
+        const mitigation = {
+            mitigationId: 'mitigation-1',
+            number: 1,
+            title: 'Original title',
+            description: 'Some description',
+            status: 'Recommended',
+            clauses: [],
+            mandatory: false
+        };
+
+        const storedMitigations = () => mockStore.state.cell.ref.data.threats[0].mitigations;
+
+        beforeEach(() => {
+            wrapper = getWrapper();
+            mockStore.state.threatmodel = { data: { summary: {}, detail: { mitigationTop: 1 } } };
+            mockStore.state.cell.ref.data.threats = [{ ...getThreatData(), mitigations: [{ ...mitigation }] }];
+            mockStore.dispatch = jest.fn();
+            dataChanged.updateStyleAttrs = jest.fn();
+            wrapper.vm.$refs.editModal.show = jest.fn();
+            wrapper.vm.$refs.editModal.hide = jest.fn();
+            wrapper.vm.mitigationSelected = jest.fn();
+            wrapper.vm.editThreat(threatId);
+        });
+
+        describe('when the threat is cancelled', () => {
+            it('discards a new mitigation', () => {
+                wrapper.vm.newMitigation();
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+
+            it('discards a mitigation added from the catalogue', () => {
+                wrapper.vm.onMitigationFromCatalogue({ ...mitigation, title: 'From catalogue' });
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+
+            it('discards an edited mitigation', () => {
+                wrapper.vm.onMitigationUpdated({ ...mitigation, title: 'Edited title' });
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+
+            it('restores a deleted mitigation', () => {
+                wrapper.vm.onMitigationDeleted(mitigation.mitigationId);
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+        });
+
+        describe('when the threat is applied', () => {
+            it('saves a new mitigation', () => {
+                wrapper.vm.newMitigation();
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()).toHaveLength(2);
+            });
+
+            it('saves a mitigation added from the catalogue', () => {
+                wrapper.vm.onMitigationFromCatalogue({ ...mitigation, title: 'From catalogue' });
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()[1].title).toBe('From catalogue');
+            });
+
+            it('saves an edited mitigation', () => {
+                wrapper.vm.onMitigationUpdated({ ...mitigation, title: 'Edited title' });
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()[0].title).toBe('Edited title');
+            });
+
+            it('saves the removal of a deleted mitigation', () => {
+                wrapper.vm.onMitigationDeleted(mitigation.mitigationId);
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()).toEqual([]);
+            });
+        });
+
+        it('has no mitigations for an unknown threat', () => {
+            wrapper.vm.editThreat('unknown-threat');
+            expect(wrapper.vm.threat.mitigations).toEqual([]);
+        });
+    });
+
     describe('cornucopia link', () => {
         it('renders link for EOP with suit and number', async () => {
             const store=new Vuex.Store({state:{cell:{ref:{getData:jest.fn(), data:{threatFrequency:{availability:0, confidentiality:0, integrity:0}, threats:[{...getThreatData(), modelType:'EOP'}]}}}}, actions:{CELL_DATA_UPDATED:() => {}}});

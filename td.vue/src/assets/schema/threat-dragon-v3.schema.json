@@ -251,6 +251,110 @@
                         "hasOpenThreats": {
                           "description": "The component flag set if there are open threats",
                           "type": "boolean"
+                        },
+                        "threats": {
+                          "description": "The threats associated with the component",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "description": {
+                                "description": "The threat description",
+                                "type": "string"
+                              },
+                              "mitigations": {
+                                "description": "Structured mitigations addressing this threat",
+                                "type": "array",
+                                "default": [],
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "mitigationId": {
+                                      "description": "Unique identifier for this mitigation (UUID)",
+                                      "type": "string",
+                                      "minLength": 2
+                                    },
+                                    "number": {
+                                      "description": "Globally unique incrementing number stamped at creation time",
+                                      "type": "integer"
+                                    },
+                                    "title": {
+                                      "description": "Short title for the mitigation",
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "description": "Detailed description of the mitigation",
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "description": "Implementation status of the mitigation",
+                                      "type": "string",
+                                      "enum": [ "Recommended", "Accepted", "Implemented", "Rejected", "Not Applicable" ]
+                                    },
+                                    "clauses": {
+                                      "description": "Standards and clauses this mitigation satisfies — a mitigation may satisfy multiple",
+                                      "type": "array",
+                                      "default": [],
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "standard": {
+                                            "description": "Name of the compliance standard, matching a name in the org standards list",
+                                            "type": "string"
+                                          },
+                                          "clause": {
+                                            "description": "Specific clause or control reference within the standard",
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [ "standard", "clause" ]
+                                      }
+                                    },
+                                    "mandatory": {
+                                      "description": "True when any clause standard is in the model requiredStandards and status is not Implemented or Not Applicable",
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [ "mitigationId", "title", "status", "clauses", "mandatory" ]
+                                }
+                              },
+                              "modelType": {
+                                "description": "The threat methodology type",
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The unique number for the threat",
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "score": {
+                                "description": "The custom score/risk for the threat",
+                                "type": [ "string", "number" ]
+                              },
+                              "severity": {
+                                "description": "The threat severity as High, Medium or Low",
+                                "type": "string"
+                              },
+                              "status": {
+                                "description": "The threat status as NA, Open, Mitigated, Accepted, Transferred, Avoided or Eliminated",
+                                "type": "string"
+                              },
+                              "threatId": {
+                                "description": "The threat ID as a UUID",
+                                "type": "string",
+                                "minLength": 2
+                              },
+                              "title": {
+                                "description": "The threat title",
+                                "type": "string"
+                              },
+                              "type": {
+                                "description": "The threat type, selection according to modelType",
+                                "type": [ "string", "null" ]
+                              }
+                            },
+                            "required": [ "description", "severity", "status", "title", "type" ]
+                          }
                         }
                       },
                       "required": [ "hasOpenThreats", "type" ]
@@ -332,110 +436,6 @@
                         }
                       }
                     },
-                    "threats": {
-                      "description": "The threats associated with the component",
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "description": {
-                            "description": "The threat description",
-                            "type": "string"
-                          },
-                          "mitigations": {
-                            "description": "Structured mitigations addressing this threat",
-                            "type": "array",
-                            "default": [],
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "mitigationId": {
-                                  "description": "Unique identifier for this mitigation (UUID)",
-                                  "type": "string",
-                                  "minLength": 2
-                                },
-                                "number": {
-                                  "description": "Globally unique incrementing number stamped at creation time",
-                                  "type": "integer"
-                                },
-                                "title": {
-                                  "description": "Short title for the mitigation",
-                                  "type": "string"
-                                },
-                                "description": {
-                                  "description": "Detailed description of the mitigation",
-                                  "type": "string"
-                                },
-                                "status": {
-                                  "description": "Implementation status of the mitigation",
-                                  "type": "string",
-                                  "enum": [ "Recommended", "Accepted", "Implemented", "Rejected", "Not Applicable" ]
-                                },
-                                "clauses": {
-                                  "description": "Standards and clauses this mitigation satisfies — a mitigation may satisfy multiple",
-                                  "type": "array",
-                                  "default": [],
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "standard": {
-                                        "description": "Name of the compliance standard, matching a name in the org standards list",
-                                        "type": "string"
-                                      },
-                                      "clause": {
-                                        "description": "Specific clause or control reference within the standard",
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [ "standard", "clause" ] 
-                                  }
-                                },
-                                "mandatory": {
-                                  "description": "True when any clause standard is in the model requiredStandards and status is not Implemented or Not Applicable",
-                                  "type": "boolean"
-                                }
-                              },
-                              "required": [ "mitigationId", "title", "status", "clauses", "mandatory" ]
-                            }
-                          },
-                          "modelType": {
-                            "description": "The threat methodology type",
-                            "type": "string"
-                          },
-                          "number": {
-                            "description": "The unique number for the threat",
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "score": {
-                            "description": "The custom score/risk for the threat",
-                            "type": "string"
-                          },
-                          "severity": {
-                            "description": "The threat severity as High, Medium or Low",
-                            "type": "string"
-                          },
-                          "status": {
-                            "description": "The threat status as NA, Open, Mitigated, Accepted, Transferred, Avoided or Eliminated",
-                            "type": "string"
-                          },
-                          "threatId": {
-                            "description": "The threat ID as a UUID",
-                            "type": "string",
-                            "minLength": 2
-                          },
-                          "title": {
-                            "description": "The threat title",
-                            "type": "string"
-                          },
-                          "type": {
-                            "description": "The threat type, selection according to modelType",
-                            "type": "string"
-                          }
-                        },
-                        "required": [ "description", "mitigations", "severity", "status", "title", "type" ]
-                      }
-                    },   
                     "shape": {
                       "description": "The component shape",
                       "type": "string"

@@ -102,7 +102,15 @@ export const importThreatLibraryAsync = async (repository, accessToken, threatLi
     const existingMitigationIds = new Map(mitigationCatalogue.mitigations.map((m) => [m.hash, m.id]));
     // every library threat counts, so mitigations missing from the catalogue come back even when their threat is skipped
     const { mitigationIdsByHash, mitigationsToCreate } = assignMitigationIds(threatLibrary, existingMitigationIds);
-    const toCreate = newThreats.map(({ mitigations, ...threat }) => toCatalogueEntry(threat, lookupMitigationRefs(mitigations, mitigationIdsByHash)));
+    // a threat repeated within the library is created once, linked to the mitigations of every copy
+    const mitigationsByThreatHash = new Map();
+    for (const threat of threatLibrary) {
+        const hash = computeThreatHash(threat);
+        mitigationsByThreatHash.set(hash, [...(mitigationsByThreatHash.get(hash) || []), ...(threat.mitigations || [])]);
+    }
+    const toCreate = newThreats.
+        map((threat) => ({ ...threat, mitigations: mitigationsByThreatHash.get(computeThreatHash(threat)) })).
+        map(({ mitigations, ...threat }) => toCatalogueEntry(threat, lookupMitigationRefs(mitigations, mitigationIdsByHash)));
     const refsByThreatId = linkExistingThreats(threatLibrary, existing, mitigationIdsByHash);
 
     const { mitigationsCreated, standardsCreated } =
