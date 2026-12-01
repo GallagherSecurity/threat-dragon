@@ -121,12 +121,8 @@ describe('components/ThreatEditDialog.vue', () => {
             expect(input.exists()).toEqual(true);
         });
 
-        it('has a mitigations input', () => {
-            const input = wrapper.findAllComponents(BFormTextarea)
-                .filter(x => x.attributes('id') === 'mitigation')
-                .at(0);
-
-            expect(input.exists()).toEqual(true);
+        it('has links to add a new or catalogue mitigation', () => {
+            expect(wrapper.findAll('a.new-mitigation-link')).toHaveLength(2);
         });
     });
 
@@ -188,12 +184,128 @@ describe('components/ThreatEditDialog.vue', () => {
         });
 
         it('updates the data', () => {
-            expect(mockStore.dispatch).toHaveBeenNthCalledWith(1, 'CELL_DATA_UPDATED', {threatFrequency:{availability: 0, confidentiality: 0, integrity: 0}, threats: [ getThreatData() ] });
+            expect(mockStore.dispatch).toHaveBeenNthCalledWith(1, 'CELL_DATA_UPDATED', {threatFrequency:{availability: 0, confidentiality: 0, integrity: 0}, threats: [ { ...getThreatData(), mitigations: [] } ] });
             expect(mockStore.dispatch).toHaveBeenNthCalledWith(2, 'THREATMODEL_MODIFIED');
         });
 
         it('updates the styles', () => {
             expect(dataChanged.updateStyleAttrs).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('onMitigationFromCatalogue', () => {
+        const catalogueMitigation = {
+            title: 'Enforce HTTPS everywhere',
+            description: 'Some description',
+            status: 'Recommended',
+            clauses: [{ standard: 'ISO 27001', clause: 'A.8.24' }]
+        };
+
+        // the edit dialog is stubbed and never applied, as when the user cancels it
+        const addFromCatalogue = (requiredStandards) => {
+            wrapper = getWrapper();
+            mockStore.state.threatmodel = { data: { summary: { requiredStandards }, detail: { mitigationTop: 0 } } };
+            mockStore.dispatch = jest.fn();
+            wrapper.vm.$refs.editModal.show = jest.fn();
+            wrapper.vm.mitigationSelected = jest.fn();
+            wrapper.vm.editThreat(threatId);
+            wrapper.vm.onMitigationFromCatalogue(catalogueMitigation);
+            return wrapper.vm.threat.mitigations[0];
+        };
+
+        it('is mandatory when a clause matches a required standard', () => {
+            expect(addFromCatalogue(['ISO 27001']).mandatory).toBe(true);
+        });
+
+        it('is not mandatory when no clause matches a required standard', () => {
+            expect(addFromCatalogue(['PCI DSS']).mandatory).toBe(false);
+        });
+
+        it('is not mandatory when the model has no required standards', () => {
+            expect(addFromCatalogue(undefined).mandatory).toBe(false);
+        });
+    });
+
+    describe('mitigation changes', () => {
+        const mitigation = {
+            mitigationId: 'mitigation-1',
+            number: 1,
+            title: 'Original title',
+            description: 'Some description',
+            status: 'Recommended',
+            clauses: [],
+            mandatory: false
+        };
+
+        const storedMitigations = () => mockStore.state.cell.ref.data.threats[0].mitigations;
+
+        beforeEach(() => {
+            wrapper = getWrapper();
+            mockStore.state.threatmodel = { data: { summary: {}, detail: { mitigationTop: 1 } } };
+            mockStore.state.cell.ref.data.threats = [{ ...getThreatData(), mitigations: [{ ...mitigation }] }];
+            mockStore.dispatch = jest.fn();
+            dataChanged.updateStyleAttrs = jest.fn();
+            wrapper.vm.$refs.editModal.show = jest.fn();
+            wrapper.vm.$refs.editModal.hide = jest.fn();
+            wrapper.vm.mitigationSelected = jest.fn();
+            wrapper.vm.editThreat(threatId);
+        });
+
+        describe('when the threat is cancelled', () => {
+            it('discards a new mitigation', () => {
+                wrapper.vm.newMitigation();
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+
+            it('discards a mitigation added from the catalogue', () => {
+                wrapper.vm.onMitigationFromCatalogue({ ...mitigation, title: 'From catalogue' });
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+
+            it('discards an edited mitigation', () => {
+                wrapper.vm.onMitigationUpdated({ ...mitigation, title: 'Edited title' });
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+
+            it('restores a deleted mitigation', () => {
+                wrapper.vm.onMitigationDeleted(mitigation.mitigationId);
+                wrapper.vm.hideModal();
+                expect(storedMitigations()).toEqual([mitigation]);
+            });
+        });
+
+        describe('when the threat is applied', () => {
+            it('saves a new mitigation', () => {
+                wrapper.vm.newMitigation();
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()).toHaveLength(2);
+            });
+
+            it('saves a mitigation added from the catalogue', () => {
+                wrapper.vm.onMitigationFromCatalogue({ ...mitigation, title: 'From catalogue' });
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()[1].title).toBe('From catalogue');
+            });
+
+            it('saves an edited mitigation', () => {
+                wrapper.vm.onMitigationUpdated({ ...mitigation, title: 'Edited title' });
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()[0].title).toBe('Edited title');
+            });
+
+            it('saves the removal of a deleted mitigation', () => {
+                wrapper.vm.onMitigationDeleted(mitigation.mitigationId);
+                wrapper.vm.updateThreat();
+                expect(storedMitigations()).toEqual([]);
+            });
+        });
+
+        it('has no mitigations for an unknown threat', () => {
+            wrapper.vm.editThreat('unknown-threat');
+            expect(wrapper.vm.threat.mitigations).toEqual([]);
         });
     });
 
@@ -239,7 +351,7 @@ describe('components/ThreatEditDialog.vue', () => {
             wrapper = shallowMount(TdThreatEditDialog, {localVue, mocks:{$t:key => key}, store});
             wrapper.vm.$refs.editModal={show:jest.fn(), hide:jest.fn()};
             wrapper.vm.editThreat(threatId);
-            const link=wrapper.find('a');
+            const link=wrapper.find('a[href*="cornucopia"]');
             expect(link.exists()).toBe(false);
         });
 

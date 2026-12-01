@@ -153,7 +153,7 @@ export default {
             }
 
             // schema errors are not fatal, but some formats are not supported yet
-            if (!schema.isV2(jsonModel)) {
+            if (!schema.isV3(jsonModel)) {
                 if (schema.isV1(jsonModel)) {
                     console.warn('Convert TD V1.x to TD V2.x format');
                     this.$toast.warning(this.$t('threatmodel.warnings.v1Translate'), { timeout: false });
